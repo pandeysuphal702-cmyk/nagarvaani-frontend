@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NagarVaani — AI Complaint Engine</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#08080f;--s1:#0f0f1a;--s2:#161624;--s3:#1e1e30;--border:rgba(255,255,255,.07);--border2:rgba(255,255,255,.13);--accent:#ff4422;--accent2:#ff9000;--green:#00e07a;--blue:#3d9fff;--text:#eeeae4;--muted:#6a6a7e;--muted2:#9898a8}
+*{margin:0;padding:0;box-sizing:border-box}html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;line-height:1.65;overflow-x:hidden}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:var(--s1)}::-webkit-scrollbar-thumb{background:var(--s3);border-radius:4px}
+
+/* NAV */
+nav{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:center;justify-content:space-between;padding:.9rem 2.5rem;background:rgba(8,8,15,.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.25rem;letter-spacing:-.02em}
+.logo em{color:var(--accent);font-style:normal}
+.nav-tabs{display:flex;gap:4px}
+.nav-tab{background:transparent;border:none;color:var(--muted);cursor:pointer;padding:.45rem .9rem;border-radius:6px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;transition:.2s}
+.nav-tab:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.nav-tab.active{color:var(--text);background:var(--s2)}
+.nav-badge{background:var(--accent);color:#fff;font-size:10px;padding:1px 6px;border-radius:100px;margin-left:4px;vertical-align:middle}
+
+/* PAGES */
+.page{display:none;min-height:100vh;padding-top:64px}
+.page.active{display:block}
+
+/* API STATUS */
+.api-bar{background:var(--s1);border-bottom:1px solid var(--border);padding:.45rem 2.5rem;display:flex;align-items:center;gap:.75rem;font-size:12px;color:var(--muted)}
+.api-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.api-dot.ok{background:var(--green);box-shadow:0 0 6px var(--green)}
+.api-dot.err{background:var(--accent)}
+.api-dot.spin{background:var(--accent2);animation:blink 1s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* HERO */
+.file-hero{padding:3.5rem 2rem 2rem;max-width:900px;margin:0 auto;text-align:center}
+.pill{display:inline-flex;align-items:center;gap:7px;background:rgba(255,68,34,.1);border:1px solid rgba(255,68,34,.22);color:#ff7055;padding:.3rem .9rem;border-radius:100px;font-size:12px;font-weight:500;margin-bottom:1.25rem}
+.pdot{width:6px;height:6px;background:var(--accent);border-radius:50%;animation:blink 1.4s ease-in-out infinite}
+.file-hero h1{font-family:'Syne',sans-serif;font-size:clamp(2rem,5vw,3.6rem);font-weight:800;letter-spacing:-.03em;line-height:1.08;margin-bottom:1rem}
+.gr{background:linear-gradient(120deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.file-hero p{color:var(--muted2);font-size:1rem;max-width:500px;margin:0 auto 2.5rem}
+
+/* AI CHAT */
+.ai-interface{max-width:820px;margin:0 auto;padding:0 1.5rem 4rem}
+.ai-box{background:var(--s1);border:1px solid var(--border);border-radius:20px;overflow:hidden}
+.ai-hdr{background:var(--s2);border-bottom:1px solid var(--border);padding:1rem 1.5rem;display:flex;align-items:center;gap:12px}
+.ai-av{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.ai-name{font-weight:600;font-size:14px}
+.ai-online{font-size:12px;color:var(--green);display:flex;align-items:center;gap:5px}
+.ai-online::before{content:'';width:6px;height:6px;background:var(--green);border-radius:50%;display:inline-block}
+.chat-msgs{padding:1.5rem;display:flex;flex-direction:column;gap:1rem;max-height:360px;overflow-y:auto}
+.msg{display:flex;gap:10px;animation:msgIn .3s ease both}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.msg.ai{align-items:flex-start}
+.msg.user{flex-direction:row-reverse}
+.mav{width:28px;height:28px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px}
+.msg.ai .mav{background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.msg.user .mav{background:var(--s3)}
+.mbbl{background:var(--s2);border:1px solid var(--border);border-radius:12px;padding:.7rem 1rem;max-width:78%;font-size:14px;line-height:1.6}
+.msg.ai .mbbl{border-top-left-radius:4px}
+.msg.user .mbbl{border-top-right-radius:4px;background:var(--s3)}
+.mbbl strong{color:var(--accent);font-weight:600}
+
+/* FORM */
+.form-wrap{padding:1.25rem 1.5rem;border-top:1px solid var(--border);background:var(--s2)}
+.si-row{display:flex;gap:8px;margin-bottom:1.25rem}
+.si{height:3px;flex:1;background:var(--border2);border-radius:3px;transition:background .35s}
+.si.done{background:var(--green)}.si.cur{background:var(--accent)}
+.fstep{display:none}.fstep.on{display:block;animation:fadeUp .3s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.slbl{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:.75rem;font-weight:600}
+.fg{display:grid;gap:.75rem}.fg.c2{grid-template-columns:1fr 1fr}
+.ff{display:flex;flex-direction:column;gap:5px}
+.ff label{font-size:12px;color:var(--muted2);font-weight:500}
+input,select,textarea{background:var(--s3);border:1px solid var(--border2);border-radius:9px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;padding:.65rem .9rem;outline:none;transition:border-color .2s;width:100%}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+input:focus,select:focus,textarea:focus{border-color:rgba(255,68,34,.5)}
+select{appearance:none;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236a6a7e' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
+textarea{resize:none;min-height:80px}
+.snav{display:flex;justify-content:space-between;align-items:center;margin-top:1rem}
+.bn{background:var(--accent);color:#fff;border:none;cursor:pointer;padding:.65rem 1.5rem;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;transition:.2s}
+.bn:hover{opacity:.88;transform:translateY(-1px)}
+.bb{background:transparent;border:1px solid var(--border2);color:var(--muted2);cursor:pointer;padding:.65rem 1.1rem;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;transition:.2s}
+.bb:hover{border-color:rgba(255,255,255,.2);color:var(--text)}
+.photo-drop{background:var(--s3);border:1px dashed rgba(255,255,255,.12);border-radius:9px;padding:1.5rem;text-align:center;cursor:pointer;transition:.2s}
+.photo-drop:hover{border-color:rgba(255,68,34,.35)}
+.photo-drop p{font-size:13px;color:var(--muted);margin-top:.3rem}
+.photo-drop span{color:var(--accent);font-weight:500}
+.pname{font-size:12px;color:var(--green);margin-top:.4rem}
+
+/* PROCESSING */
+.proc{display:none;padding:2rem;text-align:center}
+.proc.on{display:block}
+.pring{width:56px;height:56px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 1rem}
+@keyframes spin{to{transform:rotate(360deg)}}
+.plist{text-align:left;max-width:340px;margin:.75rem auto 0;display:flex;flex-direction:column;gap:.5rem}
+.pitem{display:flex;align-items:center;gap:.75rem;font-size:13px;color:var(--muted)}
+.pitem.on{color:var(--text)}.pitem.ok{color:var(--green)}
+.pdot2{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--border2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px}
+.pdot2.on{border-color:var(--accent);animation:pp 1s ease-in-out infinite}
+.pdot2.ok{background:var(--green);border-color:var(--green);color:#000}
+@keyframes pp{0%,100%{box-shadow:0 0 0 0 rgba(255,68,34,.4)}50%{box-shadow:0 0 0 6px rgba(255,68,34,0)}}
+
+/* SUCCESS */
+.succ{display:none;padding:2rem}
+.succ.on{display:block;animation:fadeUp .4s ease both}
+.succ-top{display:flex;align-items:center;gap:12px;margin-bottom:1.25rem}
+.succ-icon{width:48px;height:48px;background:rgba(0,224,122,.1);border:1px solid rgba(0,224,122,.25);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.succ-title{font-family:'Syne',sans-serif;font-size:1.2rem;font-weight:700;color:var(--green)}
+.tid{background:var(--s3);border:1px solid var(--border2);border-radius:8px;padding:.65rem 1rem;font-family:monospace;font-size:.95rem;letter-spacing:.08em;color:var(--accent2);display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.cbtn{background:var(--s2);border:1px solid var(--border);color:var(--muted2);font-size:12px;padding:3px 10px;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.2s}
+.cbtn:hover{color:var(--text)}
+.rg{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem}
+.rc{background:var(--s3);border:1px solid var(--border);border-radius:10px;padding:.85rem}
+.rcl{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:4px}
+.rcv{font-size:14px;font-weight:500}.rcv.g{color:var(--green)}.rcv.b{color:var(--blue)}
+.cpbox{background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:1rem;font-size:12px;line-height:1.7;color:var(--muted2);margin-bottom:1rem;font-family:monospace;white-space:pre-wrap;max-height:180px;overflow-y:auto}
+.cplbl{font-family:'DM Sans',sans-serif;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:.5rem}
+.arow{display:flex;gap:.75rem;flex-wrap:wrap}
+.abtn{flex:1;min-width:120px;padding:.7rem 1rem;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:.2s;border:1px solid var(--border2);background:transparent;color:var(--text)}
+.abtn:hover{background:var(--s3)}
+.abtn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+.abtn.p:hover{opacity:.88}
+
+/* DASHBOARD */
+.dash{max-width:1100px;margin:0 auto;padding:2rem 1.5rem 4rem}
+.dash h1{font-family:'Syne',sans-serif;font-size:1.8rem;font-weight:700;margin-bottom:.3rem;letter-spacing:-.02em}
+.dash-sub{color:var(--muted2);font-size:14px;margin-bottom:2rem}
+.mrow{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem;margin-bottom:2rem}
+.met{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:1.1rem}
+.mval{font-family:'Syne',sans-serif;font-size:2rem;font-weight:700;line-height:1}
+.mlbl{font-size:12px;color:var(--muted);margin-top:4px}
+.mdelta{font-size:11px;color:var(--green);margin-top:6px}
+.dgrid{display:grid;grid-template-columns:1fr 360px;gap:1rem}
+.twrap{background:var(--s1);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.thdr{padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.ttitle{font-weight:600;font-size:14px}
+.frow{display:flex;gap:.5rem}
+.fb{background:transparent;border:1px solid var(--border2);color:var(--muted2);font-size:12px;padding:4px 12px;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;transition:.2s}
+.fb:hover,.fb.on{background:var(--s3);color:var(--text)}
+.crow{display:grid;grid-template-columns:1fr auto auto auto;gap:.75rem;align-items:center;padding:.85rem 1.25rem;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}
+.crow:last-child{border-bottom:none}.crow:hover{background:rgba(255,255,255,.03)}
+.ct{font-size:13px;font-weight:500}.cl{font-size:12px;color:var(--muted);margin-top:2px}
+.sb{font-size:11px;padding:3px 10px;border-radius:100px;font-weight:500;white-space:nowrap}
+.sb.pending{background:rgba(255,68,34,.1);color:#ff7055;border:1px solid rgba(255,68,34,.2)}
+.sb.progress{background:rgba(255,144,0,.1);color:#ffaa33;border:1px solid rgba(255,144,0,.2)}
+.sb.resolved{background:rgba(0,224,122,.1);color:var(--green);border:1px solid rgba(0,224,122,.2)}
+.sb.escalated{background:rgba(61,159,255,.1);color:var(--blue);border:1px solid rgba(61,159,255,.2)}
+.sb.acknowledged{background:rgba(255,255,255,.06);color:var(--muted2);border:1px solid var(--border2)}
+.ctime{font-size:11px;color:var(--muted);white-space:nowrap}
+.pd{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.pd.h{background:var(--accent)}.pd.m{background:var(--accent2)}.pd.l{background:var(--muted)}
+.side{display:flex;flex-direction:column;gap:.75rem}
+.pc{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:1.25rem}
+.pct{font-size:13px;font-weight:600;margin-bottom:1rem}
+.dlist{display:flex;flex-direction:column;gap:.6rem}
+.di{display:flex;align-items:center;gap:.75rem;font-size:13px}
+.dbw{flex:1;height:5px;background:var(--s3);border-radius:3px;overflow:hidden}
+.db{height:100%;border-radius:3px;transition:width 1.2s ease}
+.dc{font-size:12px;color:var(--muted);min-width:24px;text-align:right}
+.alist{display:flex;flex-direction:column;gap:.65rem}
+.ai2{display:flex;gap:.75rem;align-items:flex-start;font-size:12.5px}
+.adot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.atxt{color:var(--muted2);line-height:1.5}.atxt strong{color:var(--text);font-weight:500}
+.atime{font-size:11px;color:var(--muted);margin-top:1px}
+.lrow{padding:2rem;text-align:center;color:var(--muted);font-size:13px}
+
+/* TRACK */
+.tpage{max-width:680px;margin:0 auto;padding:3rem 1.5rem 4rem}
+.tsearch{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:2rem;margin-bottom:2rem}
+.tsearch h2{font-family:'Syne',sans-serif;font-size:1.4rem;font-weight:700;margin-bottom:.35rem}
+.tsearch p{color:var(--muted2);font-size:13px;margin-bottom:1.25rem}
+.trow{display:flex;gap:.75rem}
+.trow input{flex:1}
+.tgo{background:var(--accent);color:#fff;border:none;cursor:pointer;padding:.65rem 1.4rem;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;transition:.2s}
+.tgo:hover{opacity:.88}
+.tres{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:2rem;display:none}
+.tres.on{display:block;animation:fadeUp .35s ease both}
+.ttop{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;gap:.75rem;flex-wrap:wrap}
+.tidpill{font-family:monospace;font-size:13px;color:var(--accent2);background:var(--s2);padding:4px 12px;border-radius:6px;border:1px solid var(--border)}
+.timeline{position:relative;margin-bottom:1.5rem}
+.tli{display:flex;gap:1rem;position:relative;padding-bottom:1.4rem}
+.tli:last-child{padding-bottom:0}
+.tli::before{content:'';position:absolute;left:11px;top:22px;bottom:0;width:1px;background:var(--border2)}
+.tli:last-child::before{display:none}
+.tlic{width:24px;height:24px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;z-index:1}
+.tlic.done{background:rgba(0,224,122,.15);border:1.5px solid var(--green);color:var(--green)}
+.tlic.act{background:rgba(255,144,0,.12);border:1.5px solid var(--accent2);color:var(--accent2);animation:pp 1.4s ease-in-out infinite}
+.tlic.wait{background:var(--s3);border:1.5px solid var(--border2);color:var(--muted)}
+.tlcon{flex:1;padding-top:2px}
+.tltit{font-size:14px;font-weight:500;margin-bottom:2px}
+.tldesc{font-size:12px;color:var(--muted2)}
+.tltime{font-size:11px;color:var(--muted);margin-top:3px}
+.escb{background:rgba(61,159,255,.08);border:1px solid rgba(61,159,255,.18);border-radius:10px;padding:.85rem 1rem;font-size:13px;color:var(--blue);display:flex;align-items:center;gap:.75rem}
+
+/* TOAST */
+.toast{position:fixed;bottom:2rem;right:2rem;background:var(--s2);border:1px solid var(--border2);border-radius:12px;padding:.9rem 1.25rem;font-size:13px;z-index:999;display:flex;align-items:center;gap:.75rem;min-width:260px;transform:translateY(100px);opacity:0;transition:.35s cubic-bezier(.34,1.56,.64,1)}
+.toast.on{transform:translateY(0);opacity:1}
+.tdot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+@media(max-width:700px){
+  nav{padding:.8rem 1rem}
+  .mrow{grid-template-columns:1fr 1fr}
+  .dgrid{grid-template-columns:1fr}
+  .rg{grid-template-columns:1fr}
+  .fg.c2{grid-template-columns:1fr}
+  .trow{flex-direction:column}
+}
+</style>
+</head>
+<body>
+
+<div class="api-bar">
+  <div class="api-dot spin" id="api-dot"></div>
+  <span id="api-lbl">Connecting to backend…</span>
+</div>
+
+<nav>
+  <div class="logo">Nagar<em>Vaani</em></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('file',this)">⚡ File Complaint</button>
+    <button class="nav-tab" onclick="showPage('dash',this)">📊 Dashboard <span class="nav-badge" id="nbadge">—</span></button>
+    <button class="nav-tab" onclick="showPage('track',this)">🔍 Track</button>
+  </div>
+</nav>
+
+<!-- FILE PAGE -->
+<div class="page active" id="page-file">
+  <div class="file-hero">
+    <div class="pill"><span class="pdot"></span> AI online — 100% free forever</div>
+    <h1>Speak up.<br><span class="gr">System fixes it.</span></h1>
+    <p>India's AI that files, tracks and escalates your civic complaint automatically — zero cost.</p>
+  </div>
+
+  <div class="ai-interface">
+    <div class="ai-box">
+      <div class="ai-hdr">
+        <div class="ai-av">🤖</div>
+        <div>
+          <div class="ai-name">NagarVaani AI</div>
+          <div class="ai-online">Online — Ready to file</div>
+        </div>
+      </div>
+
+      <div class="chat-msgs" id="chat-msgs">
+        <div class="msg ai">
+          <div class="mav">🤖</div>
+          <div class="mbbl">Namaste! 🙏 I'll identify the right department, draft a proper complaint, and submit it to the government — <strong>completely free</strong>. Fill the form below ↓</div>
+        </div>
+      </div>
+
+      <div class="form-wrap" id="form-wrap">
+        <div class="si-row">
+          <div class="si cur" id="si0"></div>
+          <div class="si" id="si1"></div>
+          <div class="si" id="si2"></div>
+          <div class="si" id="si3"></div>
+        </div>
+
+        <div class="fstep on" id="fs0">
+          <div class="slbl">Step 1 of 4 — Your details</div>
+          <div class="fg c2">
+            <div class="ff"><label>Your Name</label><input type="text" id="f-name" placeholder="Rahul Sharma"/></div>
+            <div class="ff"><label>Email or Mobile</label><input type="text" id="f-contact" placeholder="you@email.com or +91 98765…"/></div>
+          </div>
+          <div class="snav">
+            <span style="font-size:12px;color:var(--muted)">No account needed. Free forever.</span>
+            <button class="bn" onclick="goStep(1)">Next →</button>
+          </div>
+        </div>
+
+        <div class="fstep" id="fs1">
+          <div class="slbl">Step 2 of 4 — Location & problem</div>
+          <div class="fg c2">
+            <div class="ff"><label>City</label>
+              <select id="f-city">
+                <option value="">Select city…</option>
+                <option>Noida</option><option>Delhi</option><option>Mumbai</option>
+                <option>Lucknow</option><option>Kanpur</option><option>Jaipur</option>
+                <option>Pune</option><option>Hyderabad</option><option>Bengaluru</option>
+                <option>Patna</option><option>Agra</option><option>Varanasi</option><option>Other</option>
+              </select>
+            </div>
+            <div class="ff"><label>Problem Category</label>
+              <select id="f-type">
+                <option value="">Select type…</option>
+                <option>Broken Road / Pothole</option>
+                <option>Garbage / Sewage</option>
+                <option>Streetlight Not Working</option>
+                <option>Water Supply Issue</option>
+                <option>Electricity / Power Cut</option>
+                <option>Stray Animals</option>
+                <option>Noise Pollution</option>
+                <option>Encroachment</option>
+                <option>Waterlogging / Drainage</option>
+                <option>Tree / Branch Fallen</option>
+                <option>Other</option>
+              </select>
+            </div>
+            <div class="ff" style="grid-column:1/-1"><label>Exact Location / Landmark</label>
+              <input type="text" id="f-loc" placeholder="Sector 62, near Gate 2, Noida"/>
+            </div>
+          </div>
+          <div class="snav"><button class="bb" onclick="goStep(0)">← Back</button><button class="bn" onclick="goStep(2)">Next →</button></div>
+        </div>
+
+        <div class="fstep" id="fs2">
+          <div class="slbl">Step 3 of 4 — Describe the problem</div>
+          <div class="fg">
+            <div class="ff"><label>What is the problem? (in your own words)</label>
+              <textarea id="f-desc" rows="4" placeholder="Describe freely — our AI converts this into a proper legal complaint format…"></textarea>
+            </div>
+            <div class="ff"><label>Photo Evidence (optional — greatly improves resolution rate)</label>
+              <div class="photo-drop" onclick="document.getElementById('f-photo').click()">
+                <div style="font-size:1.5rem">📷</div>
+                <p><span>Click to attach photo</span></p>
+                <div class="pname" id="pname"></div>
+                <input type="file" id="f-photo" accept="image/*" style="display:none" onchange="setPhoto(this)">
+              </div>
+            </div>
+          </div>
+          <div class="snav"><button class="bb" onclick="goStep(1)">← Back</button><button class="bn" onclick="goStep(3)">Next →</button></div>
+        </div>
+
+        <div class="fstep" id="fs3">
+          <div class="slbl">Step 4 of 4 — Review & submit</div>
+          <div id="confirm-box" style="background:var(--s3);border:1px solid var(--border2);border-radius:10px;padding:1rem;font-size:13px;line-height:1.9;margin-bottom:1rem;color:var(--muted2)"></div>
+          <div class="snav">
+            <button class="bb" onclick="goStep(2)">← Back</button>
+            <button class="bn" onclick="submitComplaint()" style="background:linear-gradient(135deg,var(--accent),var(--accent2))">🚀 Submit via AI</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="proc" id="proc">
+        <div class="pring"></div>
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;margin-bottom:.25rem">AI Processing…</div>
+        <div style="font-size:13px;color:var(--muted2);margin-bottom:1rem">Drafting and filing your complaint</div>
+        <div class="plist" id="plist"></div>
+      </div>
+
+      <div class="succ" id="succ">
+        <div class="succ-top">
+          <div class="succ-icon">✓</div>
+          <div>
+            <div class="succ-title">Complaint Filed!</div>
+            <div style="font-size:13px;color:var(--muted2)">Submitted to authority. Auto-tracking active.</div>
+          </div>
+        </div>
+        <div class="tid"><span id="s-id">—</span><button class="cbtn" onclick="copyId()">Copy ID</button></div>
+        <div class="rg">
+          <div class="rc"><div class="rcl">Department</div><div class="rcv b" id="s-dept">—</div></div>
+          <div class="rc"><div class="rcl">Expected resolution</div><div class="rcv g" id="s-eta">—</div></div>
+          <div class="rc"><div class="rcl">Priority</div><div class="rcv" id="s-pri">—</div></div>
+          <div class="rc"><div class="rcl">Helpline</div><div class="rcv" id="s-help">—</div></div>
+        </div>
+        <div class="cplbl">AI-generated complaint (submitted to authority)</div>
+        <div class="cpbox" id="s-text"></div>
+        <div class="arow">
+          <button class="abtn" onclick="copyText()">📋 Copy</button>
+          <button class="abtn" onclick="dlText()">⬇ Download</button>
+          <button class="abtn p" onclick="again()">+ File another</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD PAGE -->
+<div class="page" id="page-dash">
+  <div class="dash">
+    <h1>Live Dashboard</h1>
+    <div class="dash-sub">All complaints filed through NagarVaani</div>
+    <div class="mrow">
+      <div class="met"><div class="mval" id="m-tot">—</div><div class="mlbl">Total complaints</div><div class="mdelta">Live from database</div></div>
+      <div class="met"><div class="mval" style="color:var(--green)" id="m-res">—</div><div class="mlbl">Resolved</div></div>
+      <div class="met"><div class="mval" style="color:var(--accent)" id="m-pen">—</div><div class="mlbl">Pending</div></div>
+      <div class="met"><div class="mval" style="color:var(--blue)" id="m-esc">—</div><div class="mlbl">Escalated</div></div>
+    </div>
+    <div class="dgrid">
+      <div class="twrap">
+        <div class="thdr">
+          <div class="ttitle">All Complaints</div>
+          <div class="frow">
+            <button class="fb on" onclick="filterD('all',this)">All</button>
+            <button class="fb" onclick="filterD('pending',this)">Pending</button>
+            <button class="fb" onclick="filterD('resolved',this)">Resolved</button>
+          </div>
+        </div>
+        <div id="ctable"><div class="lrow">Loading…</div></div>
+      </div>
+      <div class="side">
+        <div class="pc"><div class="pct">By Department</div><div class="dlist" id="dlist"><div style="font-size:13px;color:var(--muted)">Loading…</div></div></div>
+        <div class="pc"><div class="pct">Recent Activity</div><div class="alist" id="alist"><div style="font-size:13px;color:var(--muted)">Loading…</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TRACK PAGE -->
+<div class="page" id="page-track">
+  <div class="tpage">
+    <div class="tsearch">
+      <h2>Track your complaint</h2>
+      <p>Enter your tracking ID to see real-time status and escalation history.</p>
+      <div class="trow">
+        <input type="text" id="tid-input" placeholder="e.g. NV-2025-48291"/>
+        <button class="tgo" onclick="doTrack()">Track →</button>
+      </div>
+    </div>
+    <div class="tres" id="tres"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><div class="tdot" id="tdot"></div><span id="tmsg"></span></div>
+
+<script>
+// ── CONFIG ── Change this to your Railway backend URL ──────────────
+const API = window.location.hostname === 'localhost'
+  ? 'http://localhost:3000/api'
+  : 'nagarvaani-backend-production.up.railway.app';
+// ─────────────────────────────────────────────────────────────────
+
+async function apiFetch(path, opts={}) {
+  const r = await fetch(API + path, opts);
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || 'Request failed');
+  return d;
+}
+
+// Health check
+(async () => {
+  try {
+    await apiFetch('/health');
+    document.getElementById('api-dot').className = 'api-dot ok';
+    document.getElementById('api-lbl').textContent = 'Backend connected — 100% free';
+  } catch {
+    document.getElementById('api-dot').className = 'api-dot err';
+    document.getElementById('api-lbl').textContent = 'Backend offline — check Railway deployment';
+  }
+})();
+
+// NAV
+function showPage(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (id === 'dash') loadDash();
+}
+
+// FORM
+let step = 0, lastRes = null;
+
+function goStep(n) {
+  if (n > step) {
+    if (step===0 && (!v('f-name')||!v('f-contact'))) return toast('Enter your name and contact','warn');
+    if (step===1 && (!v('f-city')||!v('f-type')||!v('f-loc'))) return toast('Fill city, type and location','warn');
+    if (step===2 && !v('f-desc')) return toast('Describe the problem','warn');
+  }
+  document.getElementById('fs'+step).classList.remove('on');
+  document.getElementById('si'+step).classList.remove('cur');
+  document.getElementById('si'+step).classList.add('done');
+  step = n;
+  document.getElementById('fs'+n).classList.add('on');
+  document.getElementById('si'+n).classList.add('cur');
+  if (n===3) buildConfirm();
+  const m=[null,'📍 Where is the problem?','📸 Describe it — add a photo for faster action!','✅ Review and submit!'];
+  if (m[n]) addChat('ai', m[n]);
+}
+
+function v(id){return document.getElementById(id)?.value?.trim()}
+
+function setPhoto(i){if(i.files?.[0]) document.getElementById('pname').textContent='✓ '+i.files[0].name}
+
+function buildConfirm(){
+  document.getElementById('confirm-box').innerHTML=
+    `<span style="color:var(--text);font-weight:500">👤 ${v('f-name')}</span> | ${v('f-contact')}<br>
+     <span style="color:var(--text);font-weight:500">📍 ${v('f-loc')}</span>, ${v('f-city')}<br>
+     <span style="color:var(--text);font-weight:500">⚠️ ${v('f-type')}</span><br>
+     <span style="color:var(--muted)">"${v('f-desc').slice(0,120)}${v('f-desc').length>120?'…':''}"</span>`;
+}
+
+function addChat(from, html){
+  const b=document.getElementById('chat-msgs');
+  const d=document.createElement('div');
+  d.className='msg '+from;
+  d.innerHTML=`<div class="mav">${from==='ai'?'🤖':'👤'}</div><div class="mbbl">${html}</div>`;
+  b.appendChild(d); b.scrollTop=b.scrollHeight;
+}
+
+const PSTEPS=['Reading your complaint…','Identifying problem category…','Mapping to correct department…','Claude AI drafting complaint…','Uploading photo evidence…','Submitting to authority portal…','Generating tracking ID…','Activating escalation engine…'];
+
+async function submitComplaint(){
+  document.getElementById('form-wrap').style.display='none';
+  const proc=document.getElementById('proc');
+  proc.classList.add('on');
+  const pl=document.getElementById('plist');
+  pl.innerHTML='';
+  PSTEPS.forEach((s,i)=>{
+    const d=document.createElement('div');
+    d.className='pitem'; d.id='pi'+i;
+    d.innerHTML=`<div class="pdot2" id="pd${i}"></div>${s}`;
+    pl.appendChild(d);
+  });
+  let ai=0;
+  const adv=()=>{
+    if(ai>=4)return;
+    document.getElementById('pi'+ai).classList.add('on');
+    document.getElementById('pd'+ai).classList.add('on');
+    if(ai>0){document.getElementById('pi'+(ai-1)).classList.replace('on','ok');document.getElementById('pd'+(ai-1)).classList.replace('on','ok');document.getElementById('pd'+(ai-1)).textContent='✓';}
+    ai++; setTimeout(adv,550);
+  };
+  adv();
+  addChat('ai',`Routing <strong>${v('f-type')}</strong> in ${v('f-city')} to the correct department…`);
+  try {
+    const fd=new FormData();
+    fd.append('name',v('f-name'));fd.append('contact',v('f-contact'));
+    fd.append('city',v('f-city'));fd.append('type',v('f-type'));
+    fd.append('location',v('f-loc'));fd.append('description',v('f-desc'));
+    const ph=document.getElementById('f-photo')?.files?.[0];
+    if(ph) fd.append('photo',ph);
+    const res=await apiFetch('/complaint',{method:'POST',body:fd});
+    for(let i=ai;i<PSTEPS.length;i++){await sleep(220);document.getElementById('pi'+i).classList.add('ok');document.getElementById('pd'+i).classList.add('ok');document.getElementById('pd'+i).textContent='✓';}
+    await sleep(400);
+    lastRes=res;
+    proc.classList.remove('on');
+    const su=document.getElementById('succ');
+    document.getElementById('s-id').textContent=res.id;
+    document.getElementById('s-dept').textContent=res.dept;
+    document.getElementById('s-eta').textContent=res.eta;
+    document.getElementById('s-pri').textContent=res.priority;
+    document.getElementById('s-help').textContent=res.helpline;
+    document.getElementById('s-text').textContent=res.complaintText;
+    su.classList.add('on');
+    addChat('ai',`🎉 Done! ID: <strong>${res.id}</strong>. Submitted to <strong>${res.dept}</strong>. Auto-escalation active — no response in 7 days → escalates to <strong>${res.escalateTo}</strong>.`);
+    document.getElementById('nbadge').textContent='↑';
+    toast('Complaint filed! ID: '+res.id,'success');
+  } catch(err){
+    proc.classList.remove('on');
+    document.getElementById('form-wrap').style.display='block';
+    addChat('ai','⚠️ Error: '+err.message+'. Please try again.');
+    toast(err.message,'error');
+  }
+}
+
+function copyId(){if(lastRes) navigator.clipboard.writeText(lastRes.id).then(()=>toast('ID copied!','success'))}
+function copyText(){if(lastRes) navigator.clipboard.writeText(lastRes.complaintText).then(()=>toast('Copied!','success'))}
+function dlText(){
+  if(!lastRes)return;
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([lastRes.complaintText],{type:'text/plain'}));
+  a.download=lastRes.id+'.txt'; a.click(); toast('Downloaded!','success');
+}
+function again(){
+  document.getElementById('succ').classList.remove('on');
+  document.getElementById('proc').classList.remove('on');
+  document.getElementById('form-wrap').style.display='block';
+  step=0;
+  document.querySelectorAll('.fstep').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.si').forEach(s=>s.classList.remove('cur','done'));
+  document.getElementById('fs0').classList.add('on');
+  document.getElementById('si0').classList.add('cur');
+  ['f-name','f-contact','f-city','f-type','f-loc','f-desc'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+  document.getElementById('pname').textContent=''; lastRes=null;
+}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms))}
+
+// DASHBOARD
+let dfilter='all', ddata=[];
+async function loadDash(){
+  document.getElementById('ctable').innerHTML='<div class="lrow">Loading…</div>';
+  try{
+    const url=dfilter==='all'?'/complaints':`/complaints?status=${dfilter}`;
+    const r=await apiFetch(url);
+    ddata=r.complaints||[];
+    const m=r.metrics||{};
+    document.getElementById('m-tot').textContent=r.total??ddata.length;
+    document.getElementById('m-res').textContent=m.resolved??'—';
+    document.getElementById('m-pen').textContent=m.pending??'—';
+    document.getElementById('m-esc').textContent=m.escalated??'—';
+    document.getElementById('nbadge').textContent=r.total??ddata.length;
+    renderTable(ddata); renderDepts(ddata); renderActs(ddata);
+  }catch{document.getElementById('ctable').innerHTML='<div class="lrow">Could not load — check backend</div>';}
+}
+function filterD(f,btn){dfilter=f;document.querySelectorAll('.fb').forEach(b=>b.classList.remove('on'));btn.classList.add('on');loadDash();}
+function renderTable(d){
+  const t=document.getElementById('ctable');
+  if(!d.length){t.innerHTML='<div class="lrow">No complaints yet</div>';return;}
+  t.innerHTML=d.slice(0,30).map(c=>`<div class="crow" onclick="trackById('${c.tracking_id}')"><div><div class="ct">${c.type}</div><div class="cl">${c.location}, ${c.city}</div></div><div class="pd ${c.priority==='High'||c.priority==='Urgent'?'h':c.priority==='Medium'?'m':'l'}"></div><div class="sb ${c.status}">${c.status}</div><div class="ctime">${ago(c.filed_at)}</div></div>`).join('');
+}
+function renderDepts(d){
+  const cnt={};d.forEach(c=>{const k=(c.dept||'Other').split(' ')[0];cnt[k]=(cnt[k]||0)+1;});
+  const mx=Math.max(...Object.values(cnt),1);
+  const cols=['var(--accent)','var(--accent2)','var(--blue)','var(--green)','#aa88ff'];
+  document.getElementById('dlist').innerHTML=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([k,n],i)=>`<div class="di"><span style="font-size:12px;color:var(--muted2);min-width:90px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${k}</span><div class="dbw"><div class="db" style="width:${(n/mx*100).toFixed(0)}%;background:${cols[i%5]}"></div></div><span class="dc">${n}</span></div>`).join('');
+}
+function renderActs(d){
+  document.getElementById('alist').innerHTML=d.slice(0,5).map(c=>`<div class="ai2"><div class="adot" style="background:${c.status==='resolved'?'var(--green)':c.status==='escalated'?'var(--blue)':'var(--accent)'}"></div><div><div class="atxt"><strong>${c.name}</strong> — ${c.type} in ${c.city}</div><div class="atime">${ago(c.filed_at)}</div></div></div>`).join('');
+}
+function ago(iso){const d=Date.now()-new Date(iso).getTime(),m=Math.floor(d/60000);if(m<60)return m+'m ago';const h=Math.floor(m/60);if(h<24)return h+'h ago';return Math.floor(h/24)+'d ago';}
+
+// TRACKING
+async function doTrack(){
+  const id=document.getElementById('tid-input').value.trim();
+  if(!id)return toast('Enter a tracking ID','warn');
+  const card=document.getElementById('tres');
+  card.classList.remove('on');
+  card.innerHTML='<div style="padding:1.5rem;text-align:center;color:var(--muted);font-size:13px">Looking up…</div>';
+  card.classList.add('on');
+  try{
+    const c=await apiFetch('/track/'+encodeURIComponent(id));
+    const tl=(c.timeline||[]).map(t=>`<div class="tli"><div class="tlic done">✓</div><div class="tlcon"><div class="tltit">${t.event}</div><div class="tldesc">${t.description||''}</div><div class="tltime">${new Date(t.created_at).toLocaleString('en-IN')}</div></div></div>`).join('')||
+    `<div class="tli"><div class="tlic done">✓</div><div class="tlcon"><div class="tltit">Complaint received & filed</div><div class="tltime">${new Date(c.filedAt).toLocaleString('en-IN')}</div></div></div>
+     <div class="tli"><div class="tlic act">…</div><div class="tlcon"><div class="tltit">Awaiting authority response</div><div class="tldesc">Expected within ${c.eta}</div></div></div>
+     <div class="tli"><div class="tlic wait">○</div><div class="tlcon"><div class="tltit">Resolution</div><div class="tltime">Pending</div></div></div>`;
+    card.innerHTML=`
+      <div class="ttop"><div><div style="font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem">${c.type}</div><div style="font-size:13px;color:var(--muted2);margin-top:2px">${c.location}, ${c.city}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><div class="tidpill">${c.id}</div><div class="sb ${c.status}">${c.status}</div></div></div>
+      <div style="background:var(--s2);border:1px solid var(--border);border-radius:10px;padding:.85rem 1rem;margin-bottom:1.25rem"><span style="color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.07em">Department</span><br><span style="color:var(--blue);font-weight:500">${c.dept}</span>${c.helpline?`<span style="margin-left:1rem;font-size:12px;color:var(--muted)">Helpline: ${c.helpline}</span>`:''}</div>
+      <div class="timeline">${tl}</div>
+      ${c.status!=='resolved'?`<div class="escb"><span style="font-size:18px">⚡</span><span>Auto-escalation active — no response in 7 days → escalates to <strong>${c.escalateTo}</strong>. Escalations so far: ${c.escalationCount||0}.</span></div>`:''}`;
+  }catch(err){card.innerHTML=`<div style="padding:1.5rem;text-align:center;color:var(--accent);font-size:13px">${err.message}</div>`;}
+}
+function trackById(id){showPage('track',document.querySelectorAll('.nav-tab')[2]);document.getElementById('tid-input').value=id;doTrack();}
+
+// TOAST
+let tt;
+function toast(msg,type='info'){
+  const colors={success:'var(--green)',warn:'var(--accent2)',error:'var(--accent)',info:'var(--blue)'};
+  document.getElementById('tdot').style.background=colors[type];
+  document.getElementById('tmsg').textContent=msg;
+  document.getElementById('toast').classList.add('on');
+  clearTimeout(tt); tt=setTimeout(()=>document.getElementById('toast').classList.remove('on'),3500);
+}
+</script>
+</body>
+</html>
